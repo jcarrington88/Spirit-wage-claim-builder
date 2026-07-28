@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spirit Airlines Wage Claim Builder</title>
+<style>
+  :root{
+    --ink:#1c2430;
+    --ink-soft:#4a5568;
+    --tool-bg:#eef0f3;
+    --panel-bg:#ffffff;
+    --paper:#fffefb;
+    --accent:#2c4a7c;
+    --accent-dark:#1c2f52;
+    --warn-bg:#fbeeea;
+    --warn-border:#8a3324;
+    --rule:#c9ccd1;
+    --good:#2f6b4f;
+  }
+  *{ box-sizing:border-box; }
+  body{
+    margin:0;
+    font-family: -apple-system, "Segoe UI", Arial, sans-serif;
+    background:var(--tool-bg);
+    color:var(--ink);
+  }
+  .app-header{
+    padding:20px 24px 14px;
+    border-bottom:1px solid var(--rule);
+    background:var(--panel-bg);
+  }
+  .app-header h1{
+    margin:0 0 4px;
+    font-size:1.3rem;
+    letter-spacing:.2px;
+  }
+  .app-header p{
+    margin:0;
+    color:var(--ink-soft);
+    font-size:.9rem;
+    max-width:760px;
+  }
+  .disclaimer{
+    margin:14px 24px 0;
+    padding:12px 16px;
+    background:var(--warn-bg);
+    border-left:4px solid var(--warn-border);
+    font-size:.85rem;
+    line-height:1.45;
+    color:#4a2a20;
+  }
+  .disclaimer strong{ color:var(--warn-border); }
+  .layout{
+    display:grid;
+    grid-template-columns: minmax(320px, 460px) 1fr;
+    gap:20px;
+    padding:20px 24px 60px;
+    align-items:start;
+  }
+  @media (max-width: 900px){
+    .layout{ grid-template-columns: 1fr; }
+  }
+  .panel{
+    background:var(--panel-bg);
+    border:1px solid var(--rule);
+    border-radius:6px;
+    padding:18px 20px 22px;
+  }
+  .panel h2{
+    font-size:.75rem;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:var(--accent);
+    margin:22px 0 10px;
+    padding-top:14px;
+    border-top:1px solid var(--rule);
+  }
+  .panel h2:first-of-type{ margin-top:0; padding-top:0; border-top:none; }
+  label{
+    display:block;
+    font-size:.8rem;
+    font-weight:600;
+    margin:12px 0 4px;
+    color:var(--ink);
+  }
+  label.inline{
+    display:flex;
+    align-items:flex-start;
+    gap:8px;
+    font-weight:600;
+    cursor:pointer;
+  }
+  label.inline input[type=checkbox]{ margin-top:3px; }
+  .hint{
+    font-size:.75rem;
+    color:var(--ink-soft);
+    margin:2px 0 0;
+  }
+  input[type=text], input[type=number], input[type=date], select, textarea{
+    width:100%;
+    padding:8px 10px;
+    font-size:.9rem;
+    border:1px solid #c2c7ce;
+    border-radius:4px;
+    font-family:inherit;
+    background:#fff;
+    color:var(--ink);
+  }
+  textarea{ resize:vertical; min-height:70px; }
+  input:focus, select:focus, textarea:focus{
+    outline:2px solid var(--accent);
+    outline-offset:1px;
+  }
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .conditional{
+    margin-top:8px;
+    padding:10px 12px;
+    background:#f5f7fa;
+    border-radius:5px;
+    border:1px solid var(--rule);
+  }
+  .conditional[hidden]{ display:none; }
+
+  table.items{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:8px;
+    font-size:.85rem;
+  }
+  table.items th{
+    text-align:left;
+    font-size:.7rem;
+    text-transform:uppercase;
+    letter-spacing:.05em;
+    color:var(--ink-soft);
+    padding:4px 4px;
+  }
+  table.items td{ padding:4px 4px; vertical-align:top; }
+  table.items input{ padding:6px 8px; font-size:.85rem; }
+  .col-desc{ width:40%; }
+  .col-num{ width:16%; }
+  .col-amt{ width:20%; }
+  .col-rm{ width:8%; text-align:center; }
+  .rm-btn{
+    background:none; border:none; color:#9b3a3a; cursor:pointer;
+    font-size:1rem; line-height:1; padding:6px;
+  }
+  .add-row-btn{
+    margin-top:8px;
+    background:none;
+    border:1px dashed var(--accent);
+    color:var(--accent);
+    padding:7px 12px;
+    border-radius:4px;
+    font-size:.82rem;
+    cursor:pointer;
+  }
+  .add-row-btn:hover{ background:#eef2f8; }
+  .total-line{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    margin-top:14px;
+    padding-top:10px;
+    border-top:2px solid var(--ink);
+    font-weight:700;
+  }
+  .total-line .amt{ font-size:1.15rem; }
+
+  .actions{
+    display:flex;
+    gap:10px;
+    margin-top:22px;
+    flex-wrap:wrap;
+  }
+  button.primary{
+    background:var(--accent);
+    color:#fff;
+    border:none;
+    padding:11px 18px;
+    border-radius:5px;
+    font-size:.9rem;
+    font-weight:600;
+    cursor:pointer;
+  }
+  button.primary:hover{ background:var(--accent-dark); }
+  button.secondary{
+    background:none;
+    border:1px solid #c2c7ce;
+    color:var(--ink);
+    padding:11px 16px;
+    border-radius:5px;
+    font-size:.9rem;
+    cursor:pointer;
+  }
+  button.secondary:hover{ background:#f2f3f5; }
+  .copy-msg{
+    font-size:.8rem;
+    color:var(--good);
+    align-self:center;
+    display:none;
+  }
+
+  /* --- Preview / document pane --- */
+  .preview-shell{
+    background:#dfe2e7;
+    border-radius:6px;
+    padding:26px 0;
+    display:flex;
+    justify-content:center;
+  }
+  .preview-page{
+    background:var(--paper);
+    width:8.5in;
+    max-width:100%;
+    min-height:11in;
+    padding:1in 0.9in;
+    box-shadow:0 6px 18px rgba(0,0,0,.18);
+    font-family: Georgia, "Times New Roman", Times, serif;
+    color:#111;
+    font-size:11.2pt;
+    line-height:1.5;
+  }
+  .preview-page h1{
+    font-size:12.5pt;
+    text-align:center;
+    margin:0 0 2px;
+    letter-spacing:.3px;
+  }
+  .preview-page .caption{
+    text-align:center;
+    font-size:10.5pt;
+    margin:2px 0;
+  }
+  .preview-page p{ margin:0 0 12px; text-align:justify; }
+  .preview-page h3{
+    font-size:11.2pt;
+    margin:16px 0 6px;
+  }
+  .preview-page table.doc-table{
+    width:100%;
+    border-collapse:collapse;
+    margin:6px 0 14px;
+    font-size:10.6pt;
+  }
+  .preview-page table.doc-table th, .preview-page table.doc-table td{
+    border:1px solid #333;
+    padding:4px 7px;
+    text-align:left;
+  }
+  .preview-page table.doc-table th{ background:#eee; }
+  .preview-page table.summary td{
+    border:none;
+    border-top:1px solid #333;
+    padding:5px 0;
+  }
+  .preview-page table.summary tr.total td{
+    border-top:3px double #111;
+    font-weight:bold;
+  }
+  .preview-page .sig-line{ margin-top:34px; }
+  .preview-page .contact-label{ font-weight:bold; margin-top:26px; }
+  .preview-page .contact-block{
+    white-space:pre-wrap;
+    border:1px solid #999;
+    min-height:1.1in;
+    padding:8px;
+    margin-top:6px;
+    font-family: Georgia, serif;
+  }
+  .placeholder{ color:#a33; font-style:italic; }
+
+  @media print{
+    .no-print{ display:none !important; }
+    body{ background:#fff; }
+    .layout{ display:block; padding:0; }
+    .preview-shell{ background:#fff; padding:0; }
+    .preview-page{
+      box-shadow:none;
+      width:auto;
+      min-height:auto;
+      padding:0;
+      margin:0;
+    }
+    @page{ size:letter; margin:1in; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-header no-print">
+  <h1>Spirit Airlines Administrative Wage Claim Builder</h1>
+  <p>A free tool for former Spirit Airlines employees to calculate and draft your own supporting attachment for a Pre-Wind Down Administrative Expense Claim. Everything runs in your browser only &mdash; nothing you type is saved, transmitted, or stored anywhere.</p>
+</div>
+
+<div class="disclaimer no-print">
+  <strong>Not legal advice.</strong> This tool helps you organize numbers and produce a clean, properly formatted document &mdash; it does not verify eligibility, deadlines, or whether any specific bank/bonus/leave category is payable under your CBA. Bar dates for this case (general bar date and the pre-wind down administrative bar date of July 27, 2026) may already have passed depending on when you're reading this &mdash; confirm current deadlines with Epiq (the claims agent), your union, or an attorney before relying on this document. If a union already filed a claim covering some of your amounts, read that filing first to avoid duplicate claims.
+</div>
+
+<div class="layout">
+
+  <!-- ============ FORM PANEL ============ -->
+  <div class="panel no-print">
+
+    <h2>Filing type</h2>
+    <label class="inline"><input type="checkbox" id="isAmendment" onchange="toggleAmendment(); render();"> This amends a claim I already filed</label>
+    <div class="conditional" id="amendmentFields" hidden>
+      <label for="origDate">Date original claim was filed</label>
+      <input type="date" id="origDate" oninput="render()">
+      <label for="origClaimNo">Original claim number <span class="hint">(leave blank if unknown)</span></label>
+      <input type="text" id="origClaimNo" oninput="render()">
+    </div>
+
+    <h2>Case</h2>
+    <label for="debtorEntity">Which Spirit entity employed you</label>
+    <select id="debtorEntity" onchange="render()">
+      <option value="0">Spirit Airlines, LLC &mdash; Case No. 25-11896</option>
+      <option value="1">Spirit Aviation Holdings, Inc. &mdash; Case No. 25-11897</option>
+      <option value="2">Spirit Finance Cayman 1 Ltd. &mdash; Case No. 25-11898</option>
+      <option value="3">Spirit Finance Cayman 2 Ltd. &mdash; Case No. 25-11899</option>
+      <option value="4">Spirit IP Cayman Ltd. &mdash; Case No. 25-11900</option>
+      <option value="5">Spirit Loyalty Cayman Ltd. &mdash; Case No. 25-11901</option>
+    </select>
+    <p class="hint">Most Flight Attendants, pilots, and ground staff worked for Spirit Airlines, LLC.</p>
+
+    <h2>Claimant &amp; employment</h2>
+    <label for="fullName">Your full name</label>
+    <input type="text" id="fullName" oninput="render()" placeholder="Jane A. Doe">
+
+    <label for="position">Job title / position</label>
+    <input type="text" id="position" oninput="render()" placeholder="e.g., Flight Attendant, Ramp Agent">
+
+    <div class="row2">
+      <div>
+        <label for="startDate">Service period &mdash; from</label>
+        <input type="date" id="startDate" oninput="render()">
+      </div>
+      <div>
+        <label for="endDate">Service period &mdash; through</label>
+        <input type="date" id="endDate" oninput="render()">
+      </div>
+    </div>
+    <p class="hint">This tool covers the Pre-Wind Down Administrative Expense Claim window: services from Aug 29, 2025 through May 1, 2026. Unpaid wages from <em>before</em> Aug 29, 2025 need a different form (Official Form 410) &mdash; that general bar date has already passed, so get advice before filing one now.</p>
+
+    <label class="inline"><input type="checkbox" id="hasUnion" onchange="toggleUnion(); render();"> I'm represented by a union</label>
+    <div class="conditional" id="unionFields" hidden>
+      <label for="unionName">Union name</label>
+      <input type="text" id="unionName" oninput="render()" placeholder="e.g., Association of Flight Attendants-CWA">
+
+      <label class="inline"><input type="checkbox" id="unionFiledOmnibus" onchange="render()"> My union already filed a blanket/omnibus claim that may cover some of these amounts</label>
+      <label for="omnibusDesc">What does the union's filing cover? <span class="hint">(so this claim can avoid duplicating it)</span></label>
+      <textarea id="omnibusDesc" oninput="render()" placeholder="e.g., vacation and sick pay for the bargaining unit"></textarea>
+    </div>
+
+    <h2>Supporting documentation</h2>
+    <label class="inline"><input type="checkbox" id="noDocs" onchange="toggleDocs(); render();" checked> I don't have payroll records or pay stubs to attach</label>
+    <div class="conditional" id="docsFields">
+      <label for="docsReason">Why documentation isn't available</label>
+      <textarea id="docsReason" oninput="render()">the payroll and human resources department is no longer functioning following the cessation of operations</textarea>
+    </div>
+
+    <h2>Amounts claimed</h2>
+    <p class="hint">Add one row for each unpaid category &mdash; regular wages, vacation payout, any sick or leave bank, etc. Amount auto-fills from Hours &times; Rate but you can type over it directly if your math is different.</p>
+    <table class="items" id="itemsTable">
+      <thead>
+        <tr>
+          <th class="col-desc">Description</th>
+          <th class="col-num">Hours</th>
+          <th class="col-num">Rate ($/hr)</th>
+          <th class="col-amt">Amount ($)</th>
+          <th class="col-rm"></th>
+        </tr>
+      </thead>
+      <tbody id="itemsBody"></tbody>
+    </table>
+    <button type="button" class="add-row-btn" onclick="addRow()">+ Add another line item</button>
+
+    <div class="total-line">
+      <span>Total claimed</span>
+      <span class="amt" id="totalDisplay">$0.00</span>
+    </div>
+
+    <h2>Contact information</h2>
+    <p class="hint">One open field &mdash; type your name, mailing address, phone, and email however you'd like it to appear.</p>
+    <textarea id="contactInfo" oninput="render()" rows="5" placeholder="Jane A. Doe&#10;123 Main St, Anytown, ST 00000&#10;(555) 123-4567&#10;jane.doe@example.com"></textarea>
+
+    <div class="actions">
+      <button type="button" class="primary" onclick="window.print()">Print / Save as PDF</button>
+      <button type="button" class="secondary" onclick="copyText()">Copy plain text</button>
+      <button type="button" class="secondary" onclick="resetForm()">Reset form</button>
+      <span class="copy-msg" id="copyMsg">Copied.</span>
+    </div>
+  </div>
+
+  <!-- ============ PREVIEW PANEL ============ -->
+  <div class="preview-shell">
+    <div class="preview-page" id="previewPage"></div>
+  </div>
+
+</div>
+
+<script>
+const entities = [
+  { name: "Spirit Airlines, LLC", num: "25-11896" },
+  { name: "Spirit Aviation Holdings, Inc.", num: "25-11897" },
+  { name: "Spirit Finance Cayman 1 Ltd.", num: "25-11898" },
+  { name: "Spirit Finance Cayman 2 Ltd.", num: "25-11899" },
+  { name: "Spirit IP Cayman Ltd.", num: "25-11900" },
+  { name: "Spirit Loyalty Cayman Ltd.", num: "25-11901" },
+];
+
+function toggleAmendment(){
+  document.getElementById('amendmentFields').hidden = !document.getElementById('isAmendment').checked;
+}
+function toggleUnion(){
+  document.getElementById('unionFields').hidden = !document.getElementById('hasUnion').checked;
+}
+function toggleDocs(){
+  document.getElementById('docsFields').hidden = !document.getElementById('noDocs').checked;
+}
+
+let rowCount = 0;
+function addRow(desc, hours, rate, amount){
+  rowCount++;
+  const id = 'row' + rowCount;
+  const tr = document.createElement('tr');
+  tr.id = id;
+  tr.innerHTML = `
+    <td class="col-desc"><input type="text" class="r-desc" value="${desc||''}" placeholder="e.g., Unpaid regular wages" oninput="render()"></td>
+    <td class="col-num"><input type="number" class="r-hours" step="0.01" min="0" value="${hours!=null?hours:''}" oninput="autoCalc('${id}'); render();"></td>
+    <td class="col-num"><input type="number" class="r-rate" step="0.01" min="0" value="${rate!=null?rate:''}" oninput="autoCalc('${id}'); render();"></td>
+    <td class="col-amt"><input type="number" class="r-amt" step="0.01" min="0" value="${amount!=null?amount:''}" oninput="render()"></td>
+    <td class="col-rm"><button type="button" class="rm-btn" title="Remove row" onclick="removeRow('${id}')">&times;</button></td>
+  `;
+  document.getElementById('itemsBody').appendChild(tr);
+}
+function removeRow(id){
+  const el = document.getElementById(id);
+  if(el) el.remove();
+  render();
+}
+function autoCalc(id){
+  const tr = document.getElementById(id);
+  const hours = parseFloat(tr.querySelector('.r-hours').value);
+  const rate = parseFloat(tr.querySelector('.r-rate').value);
+  if(!isNaN(hours) && !isNaN(rate)){
+    tr.querySelector('.r-amt').value = (hours*rate).toFixed(2);
+  }
+}
+
+function fmt(n){
+  return '$' + n.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function esc(s){
+  const d = document.createElement('div');
+  d.innerText = s || '';
+  return d.innerHTML;
+}
+function fmtDate(iso){
+  if(!iso) return '__________';
+  const [y,m,d] = iso.split('-');
+  return `${m}/${d}/${y}`;
+}
+function ph(text, val){
+  return val && val.trim() ? esc(val) : `<span class="placeholder">[${text}]</span>`;
+}
+
+function getRows(){
+  const rows = [];
+  document.querySelectorAll('#itemsBody tr').forEach(tr=>{
+    const desc = tr.querySelector('.r-desc').value;
+    const hours = tr.querySelector('.r-hours').value;
+    const rate = tr.querySelector('.r-rate').value;
+    const amt = parseFloat(tr.querySelector('.r-amt').value);
+    rows.push({desc, hours, rate, amt: isNaN(amt)?0:amt});
+  });
+  return rows;
+}
+
+function render(){
+  const isAmendment = document.getElementById('isAmendment').checked;
+  const entity = entities[parseInt(document.getElementById('debtorEntity').value)];
+  const fullName = document.getElementById('fullName').value.trim();
+  const position = document.getElementById('position').value.trim();
+  const startDate = document.getElementById('startDate').value;
+  const endDate = document.getElementById('endDate').value;
+  const hasUnion = document.getElementById('hasUnion').checked;
+  const unionName = document.getElementById('unionName').value.trim();
+  const unionFiledOmnibus = document.getElementById('unionFiledOmnibus').checked;
+  const omnibusDesc = document.getElementById('omnibusDesc').value.trim();
+  const noDocs = document.getElementById('noDocs').checked;
+  const docsReason = document.getElementById('docsReason').value.trim();
+  const origDate = document.getElementById('origDate').value;
+  const origClaimNo = document.getElementById('origClaimNo').value.trim();
+  const contactInfo = document.getElementById('contactInfo').value;
+  const rows = getRows();
+  const total = rows.reduce((s,r)=>s+r.amt, 0);
+  document.getElementById('totalDisplay').textContent = fmt(total);
+
+  const titleWord = isAmendment ? 'AMENDED ATTACHMENT' : 'ATTACHMENT';
+  let html = '';
+  html += `<h1>${titleWord} TO ADMINISTRATIVE EXPENSE CLAIM</h1>`;
+  html += `<div class="caption">OF ${ph('YOUR FULL NAME', fullName)}</div>`;
+  html += `<div class="caption">In re: ${entity.name}, Case No. ${entity.num} (SHL)</div>`;
+  if(entity.name !== "Spirit Aviation Holdings, Inc."){
+    html += `<div class="caption">Jointly Administered under Spirit Aviation Holdings, Inc., Case No. 25-11897 (SHL)</div>`;
+  } else {
+    html += `<div class="caption">(Lead Case, Jointly Administered)</div>`;
+  }
+  html += `<div style="margin-bottom:16px;"></div>`;
+
+  if(isAmendment){
+    html += `<p>This ${titleWord.startsWith('AMENDED')?'Amended ':''}Pre-Wind Down Administrative Expense Claim amends the claim filed electronically on ${origDate?fmtDate(origDate):ph('DATE ORIGINAL CLAIM FILED')}${origClaimNo?` (Claim No. ${esc(origClaimNo)})`:''}, to assert additional unpaid amounts itemized below that were not included in the original filing.</p>`;
+  }
+
+  let empSentence = `${ph('YOUR FULL NAME', fullName)} ("Claimant") was employed by ${entity.name} ("Spirit" or the "Debtor")`;
+  if(position) empSentence += ` as a ${esc(position)}`;
+  empSentence += ` and provided post-petition services to the Debtor`;
+  if(startDate || endDate){
+    empSentence += ` from ${startDate?fmtDate(startDate):ph('START DATE')} through ${endDate?fmtDate(endDate):ph('END DATE')}`;
+    if(endDate === '2026-05-02'){
+      empSentence += `, the date on which Spirit ceased all flight operations`;
+    }
+  }
+  empSentence += `.`;
+  if(hasUnion && unionName){
+    empSentence += ` Claimant is represented for collective bargaining purposes by ${esc(unionName)}.`;
+  }
+  empSentence += ` Claimant has not been paid in full for services rendered and leave benefits earned during this period. These amounts constitute actual, necessary costs of preserving the Debtor's estate under 11 U.S.C. &sect; 503(b)(1)(A), as Claimant's labor conferred direct value on Spirit's continued post-petition operations.`;
+  html += `<p>${empSentence}</p>`;
+
+  if(hasUnion && unionFiledOmnibus){
+    html += `<p>Claimant understands that ${unionName?esc(unionName):'Claimant\'s union'} has filed an omnibus claim on behalf of the bargaining unit${omnibusDesc?` addressing ${esc(omnibusDesc)}`:''}. This individual claim is filed to preserve Claimant's individual entitlement to the amounts itemized below in the event the omnibus filing does not fully or accurately capture them. Claimant does not intend to recover duplicative amounts for the same hours through both the omnibus filing and this individual claim.</p>`;
+  }
+
+  if(noDocs){
+    html += `<p>Claimant has been unable to obtain payroll records, time reports, or check stubs corroborating the hours and rates set forth below${docsReason?`, because ${esc(docsReason)}`:''}, notwithstanding good-faith efforts to do so. Consistent with the instructions accompanying this claim form, Claimant states that supporting documentation is not presently available and reserves the right to supplement this claim with such documentation as and when it becomes obtainable.</p>`;
+  }
+
+  html += `<p><strong>As set forth below, the ${isAmendment?'Amended ':''}Administrative Expense Claim totals ${fmt(total)}, comprised of the following:</strong></p>`;
+
+  html += `<table class="doc-table"><thead><tr><th>Description</th><th>Hours</th><th>Rate</th><th>Amount</th></tr></thead><tbody>`;
+  if(rows.length === 0){
+    html += `<tr><td colspan="4" class="placeholder">[No line items added yet]</td></tr>`;
+  }
+  rows.forEach(r=>{
+    html += `<tr><td>${r.desc?esc(r.desc):'<span class="placeholder">[description]</span>'}</td><td>${r.hours||'&mdash;'}</td><td>${r.rate?('$'+parseFloat(r.rate).toFixed(2)):'&mdash;'}</td><td>${fmt(r.amt)}</td></tr>`;
+  });
+  html += `</tbody></table>`;
+
+  html += `<table class="summary">`;
+  rows.forEach(r=>{
+    html += `<tr><td>${r.desc?esc(r.desc):'[item]'}</td><td style="text-align:right;">${fmt(r.amt)}</td></tr>`;
+  });
+  html += `<tr class="total"><td>TOTAL ${isAmendment?'AMENDED ':''}ADMINISTRATIVE EXPENSE CLAIM</td><td style="text-align:right;">${fmt(total)}</td></tr>`;
+  html += `</table>`;
+
+  let reserveP = `Claimant reserves all rights, remedies, and defenses in law or equity, including without limitation those under Title 11 of the United States Code`;
+  if(hasUnion && unionName){
+    reserveP += `, the collective bargaining agreement between ${entity.name} and ${esc(unionName)}`;
+  }
+  reserveP += `, and applicable law, and reserves the right to supplement or modify this claim.`;
+  html += `<p>${reserveP}</p>`;
+
+  html += `<div class="sig-line">Executed on: _____________________&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Signature: _____________________</div>`;
+
+  html += `<div class="contact-label">Claimant Name, Address, Phone, and Email:</div>`;
+  html += `<div class="contact-block">${contactInfo ? esc(contactInfo) : ''}</div>`;
+
+  document.getElementById('previewPage').innerHTML = html;
+}
+
+function copyText(){
+  const text = document.getElementById('previewPage').innerText;
+  navigator.clipboard.writeText(text).then(()=>{
+    const msg = document.getElementById('copyMsg');
+    msg.style.display = 'inline';
+    setTimeout(()=>{ msg.style.display = 'none'; }, 2000);
+  });
+}
+
+function resetForm(){
+  if(!confirm('Clear everything you\'ve entered?')) return;
+  document.getElementById('isAmendment').checked = false;
+  document.getElementById('hasUnion').checked = false;
+  document.getElementById('unionFiledOmnibus').checked = false;
+  document.getElementById('noDocs').checked = true;
+  document.getElementById('docsReason').value = 'the payroll and human resources department is no longer functioning following the cessation of operations';
+  ['origDate','origClaimNo','fullName','position','startDate','endDate','unionName','omnibusDesc','contactInfo'].forEach(id=>{
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('itemsBody').innerHTML = '';
+  rowCount = 0;
+  addRow('Unpaid regular wages', '', '', '');
+  toggleAmendment(); toggleUnion(); toggleDocs();
+  render();
+}
+
+// Initial state
+addRow('Unpaid regular wages', '', '', '');
+toggleAmendment();
+toggleUnion();
+toggleDocs();
+render();
+</script>
+
+</body>
+</html>
